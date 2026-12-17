@@ -97,13 +97,6 @@ const LAMA=1500; // milidetik jari harus ditahan
 
 function ngomong(t,tampil=t){
   $('#pesan').textContent=tampil;
-  speechSynthesis.cancel();
-  if(bisu)return;
-  const semua=speechSynthesis.getVoices().filter(v=>/^(id|in)([-_]|$)/i.test(v.lang));
-  const suara=[/natural|neural/i,/google/i,/premium|enhanced/i,/./].map(x=>semua.find(v=>x.test(v.name))).find(Boolean);
-  if(!suara)return; // tidak ada suara Indonesia: diam saja
-  const u=new SpeechSynthesisUtterance(t.replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replaceAll('−','kurang'));
-  u.voice=suara;u.lang=suara.lang;speechSynthesis.speak(u);
 }
 const BENDA=[['🍎','apel'],['🍌','pisang'],['🍓','stroberi'],['🍊','jeruk'],['🐱','kucing'],['🐰','kelinci'],['🐥','anak ayam'],['🐟','ikan'],['🐸','katak']];
 let giliran=0;
@@ -149,7 +142,7 @@ function soalBaru(){
   jawab=String(h);pos=0;tahan=null;
   let tulis=`${a} ${tambah?'+':'−'} ${b}`, ucap=`${a} ${tambah?'tambah':'kurang'} ${b}, berapa?`, gambar='';
   if(jenis==='gambar'){
-    tulis=tambah?`Ada berapa ${nama} semuanya?`:`Sisa berapa ${nama}?`;
+    if(mode==='y')tulis=tambah?`Ada berapa ${nama} semuanya?`:`Sisa berapa ${nama}?`;
     ucap=tambah?tulis:`Ada ${a} ${nama}, pergi ${b}. ${tulis}`;
     const deret=(n,pudar=0)=>Array.from({length:n},(_,i)=>`<span${i>=n-pudar?' class="pergi"':''}>${e}</span>`).join('');
     gambar=tambah?`<div>${deret(a)}</div><b>+</b><div>${deret(b)}</div>`:`<div>${deret(a,b)}</div>`;
@@ -162,7 +155,7 @@ function soalBaru(){
     tulis=ucap=teks[rnd(0,1)];gambar=e;
   }
   $('#soal').textContent=tulis;
-  $('#soal').className=jenis==='angka'?'':'panjang';
+  $('#soal').className=jenis==='angka'||mode==='k'?'':'panjang';
   $('#benda').innerHTML=gambar;
   $('#kotak').innerHTML=[...jawab].map(()=>'<div class="d">?</div>').join('');
   ngomong(ucap+(jawab.length>1?' Angka depan dulu ya.':''),jawab.length>1?'Angka depan dulu ya.':'Angkat jarimu!');
@@ -263,11 +256,11 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
   $('#menu').hidden=true;$('#game').hidden=false;
   if(siap)mulaiTantangan();else if(!sudah){sudah=true;nyalakan()}
 });
-$('#bisu').onclick=e=>{bisu=!bisu;e.target.textContent=bisu?'🔇':'🔊';if(bisu)speechSynthesis.cancel()};
+$('#bisu').onclick=e=>{bisu=!bisu;e.target.textContent=bisu?'🔇':'🔊';};
 $('#ganti').onclick=()=>{if(siap)lanjut()};
 $('#lagi').onclick=mulaiTantangan;
 $('#pulang').onclick=()=>$('#keluar').click();
-$('#keluar').onclick=()=>{berhenti();jawab='';mode=null;speechSynthesis.cancel();$('#menu').hidden=false;$('#game').hidden=true};
+$('#keluar').onclick=()=>{berhenti();jawab='';mode=null;$('#menu').hidden=false;$('#game').hidden=true};
 loop();
 </script>
 </body>
