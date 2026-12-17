@@ -63,6 +63,10 @@ button:focus-visible{outline:5px solid #fff}
 #papan.salah{animation:goyang .7s;border-color:#ff9f1c}
 @keyframes goyang{15%,45%,75%{transform:translateX(-14px) rotate(-2deg)}30%,60%,90%{transform:translateX(14px) rotate(2deg)}}
 #bisu{position:fixed;right:10px;top:10px;padding:4px 12px;font-size:1.4rem;z-index:5}
+#waktu.mepet{color:#d61f4c}
+#hasil{position:fixed;inset:0;background:#17325ccc;display:grid;place-items:center;padding:16px;z-index:4}
+#hasil>div{background:var(--card);border:6px solid var(--sun);border-radius:30px;padding:20px;font-size:1.4rem}
+#nilai{font-size:3rem;margin:0}
 </style>
 </head>
 <body>
@@ -72,32 +76,66 @@ button:focus-visible{outline:5px solid #fff}
 <div class="teman"><span>🐰</span><span>🐱</span><span>🐥</span><span>🐸</span></div>
 <p><b>Siapa yang mau main?</b></p>
 <button data-m="y">🦄 Yumna<small>Tambah & kurang, sampai dua angka</small></button>
-<button data-m="k" class="k">🦖 Kaelan<small>Tambah & kurang, satu angka</small></button>
+<button data-m="k" class="k">🚒 Kaelan<small>Tambah & kurang, satu angka</small></button>
 </div>
 <div id="game" hidden>
-<div>⭐ <b id="skor">0</b></div>
+<div>Soal <b id="no">1</b>/5 &nbsp; ⏰ <b id="waktu">-:--</b> &nbsp; ⭐ <b id="skor">0</b></div>
 <div id="papan"><div id="soal"></div>
 <div id="benda"></div></div>
 <div id="kotak"></div>
 <div id="cam"><video playsinline muted></video><canvas></canvas><div id="angka">-</div><canvas id="pesta"></canvas><div id="hore"></div></div>
 <div id="bar"><div id="isi"></div></div>
 <div id="pesan" aria-live="polite">Menyiapkan kamera…</div>
-<button id="ganti">Ganti soal</button> <button id="keluar">Ganti anak</button>
+<button id="ganti">Lewati</button> <button id="keluar">Ganti anak</button>
 </div>
+<div id="hasil" hidden><div><h2 id="judul"></h2><p id="nilai"></p><p id="ket"></p><button id="lagi">Main lagi</button> <button id="pulang">Ganti anak</button></div></div>
 <script type="module">
 const $=s=>document.querySelector(s), video=$('video'), cv=$('canvas'), g=cv.getContext('2d');
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-let mode, jawab='', pos=0, skor=0, tahan=null, mulai=0, turun=true, jeda=0, ai, siap=false;
+let mode, jawab='', pos=0, skor=0, tahan=null, mulai=0, terakhir=null, jeda=0, ai, siap=false;
 const LAMA=1500; // milidetik jari harus ditahan
 
 function ngomong(t,tampil=t){
   $('#pesan').textContent=tampil;
   speechSynthesis.cancel();
   if(bisu)return;
-  const u=new SpeechSynthesisUtterance(t.replace('−','kurang'));u.lang='id-ID';u.rate=.9;speechSynthesis.speak(u);
+  const semua=speechSynthesis.getVoices().filter(v=>/^(id|in)([-_]|$)/i.test(v.lang));
+  const suara=[/natural|neural/i,/google/i,/premium|enhanced/i,/./].map(x=>semua.find(v=>x.test(v.name))).find(Boolean);
+  if(!suara)return; // tidak ada suara Indonesia: diam saja
+  const u=new SpeechSynthesisUtterance(t.replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replaceAll('−','kurang'));
+  u.voice=suara;u.lang=suara.lang;speechSynthesis.speak(u);
 }
 const BENDA=[['🍎','apel'],['🍌','pisang'],['🍓','stroberi'],['🍊','jeruk'],['🐱','kucing'],['🐰','kelinci'],['🐥','anak ayam'],['🐟','ikan'],['🐸','katak']];
 let giliran=0;
+// tantangan: 5 soal dengan satu waktu total
+const TOTAL=5, DETIK={y:150,k:120};
+let no=0, akhir=0, jam=0, antre=0;
+function berhenti(){clearInterval(jam);clearTimeout(antre);$('#hasil').hidden=true}
+function mulaiTantangan(){
+  berhenti();no=0;skor=0;$('#skor').textContent=0;
+  akhir=Date.now()+DETIK[mode]*1000;jam=setInterval(detak,250);
+  detak();lanjut();
+}
+function detak(){
+  const d=Math.max(0,Math.ceil((akhir-Date.now())/1000));
+  $('#waktu').textContent=`${Math.floor(d/60)}:${String(d%60).padStart(2,'0')}`;
+  $('#waktu').classList.toggle('mepet',d<=15);
+  if(!d)selesai(true);
+}
+function lanjut(){
+  clearTimeout(antre);
+  if(no>=TOTAL)return selesai(false);
+  $('#no').textContent=++no;soalBaru();
+}
+function selesai(habis){
+  berhenti();jawab='';
+  $('#judul').textContent=habis?'Waktunya habis!':'Tantangan selesai!';
+  $('#nilai').textContent='⭐'.repeat(skor)||'💪';
+  $('#ket').textContent=`${mode==='y'?'Yumna':'Kaelan'} benar ${skor} dari ${TOTAL} soal`;
+  $('#hasil').hidden=false;
+  bunyiBenar(true);if(skor)confetti(200);
+  ngomong(`${$('#judul').textContent} ${$('#ket').textContent}. Hebat!`);
+}
 function soalBaru(){
   const jenis=(mode==='y'?['angka','gambar','cerita']:['gambar','angka'])[giliran++%(mode==='y'?3:2)];
   const tambah=Math.random()<.5,[e,nama]=BENDA[rnd(0,BENDA.length-1)];let a,b,h;
@@ -108,7 +146,7 @@ function soalBaru(){
   }else{
     if(tambah){h=rnd(2,9);a=rnd(1,h-1);b=h-a}else{a=rnd(2,9);b=rnd(1,a-1);h=a-b}
   }
-  jawab=String(h);pos=0;tahan=null;turun=false;
+  jawab=String(h);pos=0;tahan=null;
   let tulis=`${a} ${tambah?'+':'−'} ${b}`, ucap=`${a} ${tambah?'tambah':'kurang'} ${b}, berapa?`, gambar='';
   if(jenis==='gambar'){
     tulis=tambah?`Ada berapa ${nama} semuanya?`:`Sisa berapa ${nama}?`;
@@ -185,22 +223,23 @@ function loop(){
   $('#angka').textContent=n??'-';
   $('#isi').style.width='0';
   if(now<jeda||pos>=jawab.length)return;
-  if(n===null){turun=true;tahan=null;return}
-  if(!turun)return; // tunggu tangan diturunkan dulu
+  if(n===null){terakhir=tahan=null;return}
+  const sama=n===terakhir; // jari belum berubah sejak angka terakhir
+  if(sama&&n!==+jawab[pos]){tahan=null;return}
   if(n!==tahan){tahan=n;mulai=now;return}
-  const f=(now-mulai)/LAMA;
+  const f=(now-mulai)/(sama?LAMA*2:LAMA); // angka kembar (44): tahan lebih lama
   $('#isi').style.width=Math.min(f,1)*100+'%';
   if(f>=1)kunci(n,now);
 }
 function kunci(n,now){
-  turun=false;tahan=null;jeda=now+1200;
-  if(n!==+jawab[pos]){bunyiSalah();goyang();hore('🙈');ngomong(`Itu ${n}. Coba lagi ya! Turunkan tangan dulu.`);return}
+  terakhir=n;tahan=null;jeda=now+1200;
+  if(n!==+jawab[pos]){bunyiSalah();goyang();hore('🙈');ngomong(`Itu ${n}. Coba lagi ya!`);return}
   const k=$('#kotak').children[pos];k.textContent=n;k.classList.add('ok');pos++;bunyiBenar(pos>=jawab.length);
   confetti(pos<jawab.length?50:220);hore(pos<jawab.length?'👍':'🥳');
-  if(pos<jawab.length){ngomong(`Betul, ${n}! Turunkan tangan, lalu angka berikutnya.`);return}
+  if(pos<jawab.length){ngomong(`Betul, ${n}! Sekarang angka berikutnya.`);return}
   $('#skor').textContent=++skor;
   ngomong(`Hebat ${mode==='y'?'Yumna':'Kaelan'}! Jawabannya ${jawab}! 🎉`);
-  const m=mode;setTimeout(()=>{if(mode===m&&pos>=jawab.length)soalBaru()},3500);
+  antre=setTimeout(lanjut,2500);
 }
 
 async function nyalakan(){
@@ -212,7 +251,7 @@ async function nyalakan(){
       runningMode:'VIDEO',numHands:2});
     video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
     await video.play();siap=true;
-    if(mode)soalBaru();
+    if(mode)mulaiTantangan();
   }catch(e){
     $('#pesan').textContent='Kamera atau pendeteksi gagal menyala. Cek internet, izinkan kamera, lalu muat ulang halaman.';
   }
@@ -222,11 +261,13 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
   mode=b.dataset.m;skor=0;$('#skor').textContent=0;jawab='';
   document.body.style.setProperty('--a',mode==='y'?'var(--y)':'var(--k)');
   $('#menu').hidden=true;$('#game').hidden=false;
-  if(siap)soalBaru();else if(!sudah){sudah=true;nyalakan()}
+  if(siap)mulaiTantangan();else if(!sudah){sudah=true;nyalakan()}
 });
 $('#bisu').onclick=e=>{bisu=!bisu;e.target.textContent=bisu?'🔇':'🔊';if(bisu)speechSynthesis.cancel()};
-$('#ganti').onclick=()=>{if(siap)soalBaru()};
-$('#keluar').onclick=()=>{mode=null;speechSynthesis.cancel();$('#menu').hidden=false;$('#game').hidden=true};
+$('#ganti').onclick=()=>{if(siap)lanjut()};
+$('#lagi').onclick=mulaiTantangan;
+$('#pulang').onclick=()=>$('#keluar').click();
+$('#keluar').onclick=()=>{berhenti();jawab='';mode=null;speechSynthesis.cancel();$('#menu').hidden=false;$('#game').hidden=true};
 loop();
 </script>
 </body>
