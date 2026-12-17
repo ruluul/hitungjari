@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hitung Jari</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff1ff;--ink:#17325c;--card:#fff;--y:#ff5c8a;--k:#14a67a;--sun:#ffd23f;--a:var(--y)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;text-align:center;padding:12px}
+h1{margin:4px 0;font-size:2rem}
+button{font:inherit;font-weight:800;border:0;border-radius:20px;cursor:pointer;padding:10px 22px;background:var(--sun);color:#17325c}
+#menu button{display:block;width:min(360px,100%);margin:16px auto;padding:28px;font-size:2.2rem;background:var(--y);color:#fff}
+#menu button.k{background:var(--k)}
+#menu small{display:block;font-size:1rem}
+[hidden]{display:none!important}
+#game{max-width:640px;margin:auto}
+#soal{font-size:clamp(3rem,13vw,5.5rem);font-weight:800;line-height:1.1;color:var(--a)}
+#benda{font-size:1.6rem;min-height:1.2em;line-height:1.3}
+#kotak{display:flex;gap:12px;justify-content:center;margin:6px}
+.d{width:70px;height:80px;border-radius:16px;background:var(--card);border:4px dashed var(--a);font-size:3rem;font-weight:800}
+.d.ok{border-style:solid;background:var(--sun)}
+#cam{position:relative;border-radius:24px;overflow:hidden;background:#17325c;aspect-ratio:4/3;max-height:46vh;margin:auto}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+#angka{position:absolute;right:10px;top:6px;background:#fff;color:#17325c;border-radius:50%;width:76px;height:76px;font-size:3rem;font-weight:800}
+#bar{height:16px;background:var(--card);border-radius:9px;margin:8px 0;overflow:hidden}
+#isi{height:100%;width:0;background:var(--a)}
+#pesan{font-size:1.4rem;font-weight:800;min-height:2.6em;margin:4px}
+#pesta{transform:none;pointer-events:none}
+#hore{position:absolute;inset:0;display:grid;place-items:center;font-size:5rem;pointer-events:none;opacity:0}
+#hore.on{animation:hore 1.6s ease-out}
+@keyframes hore{0%{opacity:0;transform:scale(.2) rotate(-30deg)}30%{opacity:1;transform:scale(1.4) rotate(12deg)}50%{transform:scale(1) rotate(-8deg)}80%{opacity:1;transform:scale(1.15)}100%{opacity:0}}
+.d.ok{animation:lompat .6s}
+@keyframes lompat{40%{transform:translateY(-18px) scale(1.2)}}
+#soal.panjang{font-size:clamp(1.3rem,5.5vw,2rem);line-height:1.25}
+#benda div{display:flex;flex-wrap:wrap;justify-content:center;max-width:420px;margin:auto}
+#benda .pergi{opacity:.35;text-decoration:line-through 4px red;filter:grayscale(1)}
+/* suasana taman */
+body{min-height:100vh;background:linear-gradient(#7fd0ff,#dff6ff 70%) fixed}
+body::before{content:"☁️        🌈         ☁️";white-space:pre;position:fixed;top:4%;left:0;right:0;font-size:3.5rem;z-index:-1;animation:awan 9s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;left:-20%;right:-20%;bottom:-14vh;height:30vh;border-radius:50% 50% 0 0;background:#6fd36b;box-shadow:0 -14px 0 #a8e87f;z-index:-1}
+h1{font-size:3rem;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+.teman{font-size:3.2rem;display:flex;justify-content:center;gap:14px}
+.teman span{animation:loncat 1.4s ease-in-out infinite}
+.teman span:nth-child(2){animation-delay:.2s}.teman span:nth-child(3){animation-delay:.4s}.teman span:nth-child(4){animation-delay:.6s}
+button{border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink)}
+button:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible{outline:5px solid #fff}
+#menu button{border-radius:36px}
+#game>div:first-child{display:inline-block;background:var(--sun);color:#17325c;border:4px solid var(--ink);border-radius:30px;padding:0 20px;font-size:1.5rem}
+#papan{background:var(--card);border:6px solid var(--a);border-radius:30px;box-shadow:0 8px 0 var(--ink);padding:8px;margin:10px 0 16px}
+#cam{border:8px solid var(--sun);box-shadow:0 8px 0 var(--ink)}
+#benda span{display:inline-block;animation:loncat 1.6s ease-in-out infinite}
+#benda span:nth-child(even){animation-delay:.3s}
+#bar{border:3px solid var(--ink);height:22px}
+#isi{background:linear-gradient(90deg,#ff5c8a,#ffd23f,#2fd08f,#46a8ff)}
+#pesan{background:var(--card);border-radius:24px;padding:6px 12px;min-height:0;margin:10px 0 14px}
+#keluar{background:#fff}
+@keyframes loncat{50%{transform:translateY(-10px) rotate(6deg)}}
+@keyframes awan{to{transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){body::before,.teman span,#benda span{animation:none}}
+#papan.salah{animation:goyang .7s;border-color:#ff9f1c}
+@keyframes goyang{15%,45%,75%{transform:translateX(-14px) rotate(-2deg)}30%,60%,90%{transform:translateX(14px) rotate(2deg)}}
+#bisu{position:fixed;right:10px;top:10px;padding:4px 12px;font-size:1.4rem;z-index:5}
+</style>
+</head>
+<body>
+<button id="bisu" aria-label="Suara nyala atau mati">🔊</button>
+<div id="menu">
+<h1>Hitung Jari</h1>
+<div class="teman"><span>🐰</span><span>🐱</span><span>🐥</span><span>🐸</span></div>
+<p><b>Siapa yang mau main?</b></p>
+<button data-m="y">🦄 Yumna<small>Tambah & kurang, sampai dua angka</small></button>
+<button data-m="k" class="k">🦖 Kaelan<small>Tambah & kurang, satu angka</small></button>
+</div>
+<div id="game" hidden>
+<div>⭐ <b id="skor">0</b></div>
+<div id="papan"><div id="soal"></div>
+<div id="benda"></div></div>
+<div id="kotak"></div>
+<div id="cam"><video playsinline muted></video><canvas></canvas><div id="angka">-</div><canvas id="pesta"></canvas><div id="hore"></div></div>
+<div id="bar"><div id="isi"></div></div>
+<div id="pesan" aria-live="polite">Menyiapkan kamera…</div>
+<button id="ganti">Ganti soal</button> <button id="keluar">Ganti anak</button>
+</div>
+<script type="module">
+const $=s=>document.querySelector(s), video=$('video'), cv=$('canvas'), g=cv.getContext('2d');
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let mode, jawab='', pos=0, skor=0, tahan=null, mulai=0, turun=true, jeda=0, ai, siap=false;
+const LAMA=1500; // milidetik jari harus ditahan
+
+function ngomong(t,tampil=t){
+  $('#pesan').textContent=tampil;
+  speechSynthesis.cancel();
+  if(bisu)return;
+  const u=new SpeechSynthesisUtterance(t.replace('−','kurang'));u.lang='id-ID';u.rate=.9;speechSynthesis.speak(u);
+}
+const BENDA=[['🍎','apel'],['🍌','pisang'],['🍓','stroberi'],['🍊','jeruk'],['🐱','kucing'],['🐰','kelinci'],['🐥','anak ayam'],['🐟','ikan'],['🐸','katak']];
+let giliran=0;
+function soalBaru(){
+  const jenis=(mode==='y'?['angka','gambar','cerita']:['gambar','angka'])[giliran++%(mode==='y'?3:2)];
+  const tambah=Math.random()<.5,[e,nama]=BENDA[rnd(0,BENDA.length-1)];let a,b,h;
+  if(mode==='y'){ // angka sampai 50, gambar & cerita sampai 20 supaya bisa dihitung
+    const max=jenis==='angka'?50:20;
+    h=rnd(tambah?2:1,max);
+    if(tambah){a=rnd(1,h-1);b=h-a}else{b=rnd(1,Math.min(20,max-h||1));a=h+b}
+  }else{
+    if(tambah){h=rnd(2,9);a=rnd(1,h-1);b=h-a}else{a=rnd(2,9);b=rnd(1,a-1);h=a-b}
+  }
+  jawab=String(h);pos=0;tahan=null;turun=false;
+  let tulis=`${a} ${tambah?'+':'−'} ${b}`, ucap=`${a} ${tambah?'tambah':'kurang'} ${b}, berapa?`, gambar='';
+  if(jenis==='gambar'){
+    tulis=tambah?`Ada berapa ${nama} semuanya?`:`Sisa berapa ${nama}?`;
+    ucap=tambah?tulis:`Ada ${a} ${nama}, pergi ${b}. ${tulis}`;
+    const deret=(n,pudar=0)=>Array.from({length:n},(_,i)=>`<span${i>=n-pudar?' class="pergi"':''}>${e}</span>`).join('');
+    gambar=tambah?`<div>${deret(a)}</div><b>+</b><div>${deret(b)}</div>`:`<div>${deret(a,b)}</div>`;
+  }else if(jenis==='cerita'){
+    const teks=tambah?[
+      `Yumna punya ${a} ${nama}. Kaelan kasih ${b} lagi. Jadi ada berapa?`,
+      `Di taman ada ${a} ${nama}. Lalu datang ${b} lagi. Sekarang ada berapa?`]:[
+      `Yumna punya ${a} ${nama}. ${b} dikasih ke Kaelan. Sisa berapa?`,
+      `Di taman ada ${a} ${nama}. Lalu ${b} pergi. Sisa berapa?`];
+    tulis=ucap=teks[rnd(0,1)];gambar=e;
+  }
+  $('#soal').textContent=tulis;
+  $('#soal').className=jenis==='angka'?'':'panjang';
+  $('#benda').innerHTML=gambar;
+  $('#kotak').innerHTML=[...jawab].map(()=>'<div class="d">?</div>').join('');
+  ngomong(ucap+(jawab.length>1?' Angka depan dulu ya.':''),jawab.length>1?'Angka depan dulu ya.':'Angkat jarimu!');
+}
+
+// suara dibuat langsung di browser
+let ac, bisu=false, ketuk=0;
+function nada(f,kapan=0,lama=.2,keras=.15,bentuk='triangle'){
+  if(!ac||bisu)return;
+  const t=ac.currentTime+kapan,o=ac.createOscillator(),v=ac.createGain();
+  o.type=bentuk;o.frequency.value=f;
+  v.gain.setValueAtTime(keras,t);v.gain.exponentialRampToValueAtTime(.001,t+lama);
+  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+lama);
+}
+const LAGU={menu:[523,659,784,659,880,784,659,587],main:[262,0,330,0,392,0,330,0]};
+setInterval(()=>{
+  const f=LAGU[mode?'main':'menu'][ketuk++%8];
+  if(f)nada(f,0,.3,mode?.025:.07);
+},320);
+function bunyiBenar(penuh){(penuh?[523,659,784,1047,784,1047]:[659,988]).forEach((f,i)=>nada(f,i*.12,.3,.2))}
+function bunyiSalah(){nada(330,0,.25,.12,'sine');nada(247,.22,.45,.12,'sine')}
+function nyalaSuara(){ac??=new AudioContext();ac.resume()}
+addEventListener('pointerdown',nyalaSuara);addEventListener('keydown',nyalaSuara);
+function goyang(){const c=$('#papan');c.classList.remove('salah');void c.offsetWidth;c.classList.add('salah')}
+
+// confetti di atas kamera
+let kertas=[];
+function confetti(jumlah){
+  const c=$('#pesta');c.width=c.clientWidth;c.height=c.clientHeight;
+  const jalan=kertas.length>0;
+  for(let i=0;i<jumlah;i++)kertas.push({x:c.width/2,y:c.height*.6,vx:rnd(-90,90)/10,vy:-rnd(50,140)/10,s:rnd(6,12),a:rnd(0,6),w:`hsl(${rnd(0,360)} 95% 60%)`});
+  if(!jalan)gambar();
+}
+function gambar(){
+  const c=$('#pesta'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  for(const k of kertas){k.x+=k.vx;k.y+=k.vy;k.vy+=.3;k.vx*=.98;k.a+=.2;
+    x.save();x.translate(k.x,k.y);x.rotate(k.a);x.fillStyle=k.w;x.fillRect(-k.s/2,-k.s/4,k.s,k.s/2);x.restore()}
+  kertas=kertas.filter(k=>k.y<c.height+20);
+  if(kertas.length)requestAnimationFrame(gambar);
+}
+function hore(e){const h=$('#hore');h.textContent=e;h.classList.remove('on');void h.offsetWidth;h.classList.add('on')}
+
+// hitung jari yang terangkat dari 21 titik tangan
+function hitung(p){
+  const j=(a,b)=>Math.hypot(p[a].x-p[b].x,(p[a].y-p[b].y)*.75,0);
+  let n=j(4,17)>j(3,17)*1.15?1:0;
+  for(const t of[8,12,16,20]) if(j(t,0)>j(t-2,0)*1.15) n++;
+  return n;
+}
+function loop(){
+  requestAnimationFrame(loop);
+  if(!siap||!mode||video.readyState<2)return;
+  const now=performance.now(), r=ai.detectForVideo(video,now);
+  cv.width=video.videoWidth;cv.height=video.videoHeight;
+  g.fillStyle='#ffd23f';
+  for(const t of r.landmarks)for(const p of t){g.beginPath();g.arc(p.x*cv.width,p.y*cv.height,6,0,7);g.fill()}
+  const n=r.landmarks.length?r.landmarks.reduce((s,t)=>s+hitung(t),0):null;
+  $('#angka').textContent=n??'-';
+  $('#isi').style.width='0';
+  if(now<jeda||pos>=jawab.length)return;
+  if(n===null){turun=true;tahan=null;return}
+  if(!turun)return; // tunggu tangan diturunkan dulu
+  if(n!==tahan){tahan=n;mulai=now;return}
+  const f=(now-mulai)/LAMA;
+  $('#isi').style.width=Math.min(f,1)*100+'%';
+  if(f>=1)kunci(n,now);
+}
+function kunci(n,now){
+  turun=false;tahan=null;jeda=now+1200;
+  if(n!==+jawab[pos]){bunyiSalah();goyang();hore('🙈');ngomong(`Itu ${n}. Coba lagi ya! Turunkan tangan dulu.`);return}
+  const k=$('#kotak').children[pos];k.textContent=n;k.classList.add('ok');pos++;bunyiBenar(pos>=jawab.length);
+  confetti(pos<jawab.length?50:220);hore(pos<jawab.length?'👍':'🥳');
+  if(pos<jawab.length){ngomong(`Betul, ${n}! Turunkan tangan, lalu angka berikutnya.`);return}
+  $('#skor').textContent=++skor;
+  ngomong(`Hebat ${mode==='y'?'Yumna':'Kaelan'}! Jawabannya ${jawab}! 🎉`);
+  const m=mode;setTimeout(()=>{if(mode===m&&pos>=jawab.length)soalBaru()},3500);
+}
+
+async function nyalakan(){
+  try{
+    const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const {HandLandmarker,FilesetResolver}=await import(V+'/vision_bundle.mjs');
+    ai=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(V+'/wasm'),{
+      baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
+      runningMode:'VIDEO',numHands:2});
+    video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    await video.play();siap=true;
+    if(mode)soalBaru();
+  }catch(e){
+    $('#pesan').textContent='Kamera atau pendeteksi gagal menyala. Cek internet, izinkan kamera, lalu muat ulang halaman.';
+  }
+}
+let sudah=false;
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.m;skor=0;$('#skor').textContent=0;jawab='';
+  document.body.style.setProperty('--a',mode==='y'?'var(--y)':'var(--k)');
+  $('#menu').hidden=true;$('#game').hidden=false;
+  if(siap)soalBaru();else if(!sudah){sudah=true;nyalakan()}
+});
+$('#bisu').onclick=e=>{bisu=!bisu;e.target.textContent=bisu?'🔇':'🔊';if(bisu)speechSynthesis.cancel()};
+$('#ganti').onclick=()=>{if(siap)soalBaru()};
+$('#keluar').onclick=()=>{mode=null;speechSynthesis.cancel();$('#menu').hidden=false;$('#game').hidden=true};
+loop();
+</script>
+</body>
+</html>
